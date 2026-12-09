@@ -1,0 +1,6 @@
+{
+  "name": "studio-mobile",
+  "private": true,
+  "scripts": { "test": "node tests/app.test.cjs" },
+  "devDependencies": { "playwright": "1.65.2" }
+}

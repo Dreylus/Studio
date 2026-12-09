@@ -6,3 +6,5 @@ android/*.p12
 ios/build/
 ios/main.o
 ios/CreatorHub
+node_modules/
+__pycache__/

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.smore.hub" android:versionCode="1" android:versionName="1.0">
+    package="com.smore.hub" android:versionCode="3" android:versionName="1.2">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/>
     <uses-permission android:name="android.permission.INTERNET"/>
-    <application android:label="Youtube studio" android:icon="@mipmap/ic_launcher"
+    <application android:label="Studio" android:icon="@mipmap/ic_launcher"
         android:allowBackup="true" android:hardwareAccelerated="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true"

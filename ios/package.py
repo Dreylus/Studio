@@ -1,5 +1,7 @@
 import os,re,plistlib,shutil,zipfile,sys
+from validate_binary import validate_binary
 I=os.path.dirname(os.path.abspath(__file__));S=os.path.join(I,'..','web')
+validate_binary(open(os.path.join(I,'CreatorHub'),'rb').read())
 APP=os.path.join(I,'build','Payload','CreatorHub.app')
 if os.path.isdir(os.path.join(I,'build')): shutil.rmtree(os.path.join(I,'build'))
 os.makedirs(os.path.join(APP,'fonts'))
@@ -21,14 +23,15 @@ shutil.copy(os.path.join(I,'CreatorHub'),APP); os.chmod(os.path.join(APP,'Creato
 alts=sorted({f.split('@')[0] for f in os.listdir(os.path.join(I,'icons')) if not f.startswith('AppIcon')})
 info={
  'CFBundleDevelopmentRegion':'en','CFBundleExecutable':'CreatorHub','CFBundleIdentifier':'com.smore.creatorhub',
- 'CFBundleInfoDictionaryVersion':'6.0','CFBundleName':'Youtube studio','CFBundleDisplayName':'Youtube studio',
- 'CFBundlePackageType':'APPL','CFBundleShortVersionString':'1.0','CFBundleVersion':'1',
+ 'CFBundleInfoDictionaryVersion':'6.0','CFBundleName':'Studio','CFBundleDisplayName':'Studio',
+ 'CFBundlePackageType':'APPL','CFBundleShortVersionString':'1.2','CFBundleVersion':'4',
  'CFBundleSupportedPlatforms':['iPhoneOS'],'DTPlatformName':'iphoneos','DTPlatformVersion':'17.0','DTSDKName':'iphoneos17.0',
  'MinimumOSVersion':'15.0','LSRequiresIPhoneOS':True,'UIDeviceFamily':[1,2],'UIRequiredDeviceCapabilities':['arm64'],
  'UILaunchScreen':{},'UIStatusBarStyle':'UIStatusBarStyleDefault','UIViewControllerBasedStatusBarAppearance':True,
  'UISupportedInterfaceOrientations':['UIInterfaceOrientationPortrait'],
  'UISupportedInterfaceOrientations~ipad':['UIInterfaceOrientationPortrait','UIInterfaceOrientationPortraitUpsideDown','UIInterfaceOrientationLandscapeLeft','UIInterfaceOrientationLandscapeRight'],
  'NSPhotoLibraryUsageDescription':'Choose pictures for your app icon, profile and video thumbnails.',
+ 'NSFaceIDUsageDescription':'Unlock Studio settings and protected sections with Face ID.',
  'NSCameraUsageDescription':'Take a photo for your app icon, profile or video thumbnails.',
  'CFBundleIcons':{'CFBundlePrimaryIcon':{'CFBundleIconFiles':['AppIcon60x60']},
    'CFBundleAlternateIcons':{a:{'CFBundleIconFiles':[a]} for a in alts}},

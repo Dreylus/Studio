@@ -1,6 +1,7 @@
 package com.smore.hub;
 
 import android.app.Activity;
+import android.app.KeyguardManager;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.drawable.ColorDrawable;
@@ -17,12 +18,51 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private static final String BASE = "https://smore-hub.local/";
     private static final int PICK_IMAGE = 41;
+    private static final int UNLOCK_SECTION = 42;
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
+    private String authRequest;
+    private boolean returningFromAuth;
+
+    private void authResult(String request, boolean success) {
+        web.evaluateJavascript("window.__studioAuthResult&&window.__studioAuthResult(" + JSONObject.quote(request) + "," + success + ")", null);
+    }
+
+    private void relock() {
+        web.evaluateJavascript("window.__studioRelock&&window.__studioRelock()", null);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        web.setVisibility(View.INVISIBLE);
+        if (authRequest == null) relock();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web == null) return;
+        if (authRequest == null && !returningFromAuth) {
+            web.evaluateJavascript("window.__studioRelock&&window.__studioRelock()", new ValueCallback<String>() {
+                @Override public void onReceiveValue(String value) { web.setVisibility(View.VISIBLE); }
+            });
+        } else web.setVisibility(View.VISIBLE);
+        returningFromAuth = false;
+    }
+
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        authRequest = null;
+        returningFromAuth = false;
+        relock();
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -36,7 +76,8 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(false);
         s.setTextZoom(100);
-        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        // Keep Android's native inertia and show a subtle edge response only on scrollable pages.
+        web.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
         web.addJavascriptInterface(new Bridge(), "SmoreNative");
 
         web.setWebViewClient(new WebViewClient() {
@@ -116,6 +157,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == UNLOCK_SECTION) {
+            String pending = authRequest; authRequest = null;
+            returningFromAuth = pending != null;
+            if (pending != null) authResult(pending, result == RESULT_OK);
+            return;
+        }
         if (request != PICK_IMAGE || fileCallback == null) return;
         Uri[] picked = null;
         if (result == RESULT_OK && data != null && data.getData() != null) picked = new Uri[]{data.getData()};
@@ -134,6 +181,22 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        @JavascriptInterface
+        public void authenticate(final String request) {
+            if (request == null || !request.matches("[a-z0-9]{1,80}")) return;
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    if (authRequest != null || isFinishing()) return;
+                    KeyguardManager keyguard = (KeyguardManager)getSystemService(KEYGUARD_SERVICE);
+                    Intent challenge = keyguard == null ? null : keyguard.createConfirmDeviceCredentialIntent("Unlock Studio", "Confirm your device credentials to open this section");
+                    if (challenge == null) { authResult(request, false); return; }
+                    challenge.addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION);
+                    authRequest = request;
+                    try { startActivityForResult(challenge, UNLOCK_SECTION); }
+                    catch (Exception e) { authRequest = null; authResult(request, false); }
+                }
+            });
+        }
         @JavascriptInterface
         public void setDark(final boolean dark) {
             runOnUiThread(new Runnable() {
