@@ -5,5 +5,5 @@ install-name:    '/usr/lib/libSystem.B.dylib'
 current-version: 1
 exports:
   - targets:         [ arm64-ios ]
-    symbols:         [ dyld_stub_binder ]
+    symbols:         [ dyld_stub_binder, __NSConcreteStackBlock, __NSConcreteGlobalBlock, _dispatch_async_f, __dispatch_main_q, _malloc, _free, _snprintf ]
 ...

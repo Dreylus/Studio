@@ -1,4 +1,4 @@
-# Creator Hub
+# Studio
 
 A personal creator-dashboard app with a clean, card-based look. Everything is editable: the app name and icon, the channel or store name and picture, fonts, currency, app size, stats, labels, status icons, comments and videos.
 
@@ -8,7 +8,7 @@ The whole app is one page, `web/index.html`. The Android and iOS apps are thin n
 
 | Folder | What it is |
 | --- | --- |
-| `web/index.html` | The app itself (HTML, CSS and JS in one file). Open it in any browser. |
+| `web/index.html` | The app itself (HTML, CSS and JS in one file). A browser can preview Home; protected sections require the native app. |
 | `android/` | Android shell (Java WebView). `./build.sh` makes `bin/SmoreHub.apk`. |
 | `ios/` | iOS shell (C on the Objective-C runtime, WKWebView). `./build.sh` makes `build/CreatorHub.ipa`. |
 | `releases/` | Prebuilt `SmoreHub.apk` (Android) and `CreatorHub.ipa` (iOS, unsigned). |
@@ -26,10 +26,23 @@ The whole app is one page, `web/index.html`. The Android and iOS apps are thin n
 
 After editing `web/index.html`, rebuild both shells so the apps get the change.
 
-## Temporary branding
+## Security, profiles and live subscribers
 
-The phone display name is `Youtube studio` on Android and iOS. The supplied temporary icon is preserved in `branding/app-icon.png`.
+- Settings, Content, Analytics, Community, Earn and sheets require a fresh device unlock. iOS uses LocalAuthentication with Face ID/Touch ID and device-passcode fallback. Android uses the system credential-confirmation screen. Cancelling, missing device credentials, or unavailable native authentication keeps the destination closed. Home stays available.
+- Returning from the background relocks the app to Home. Native wrappers conceal protected content in the app switcher. These are navigation access controls; profile storage is not an encrypted vault.
+- Settings → Profiles lets you add a blank profile, duplicate, rename, save, load and delete. A complete profile includes dashboard edits, statistics, pictures, videos, comments, currency, appearance and live-growth settings. Changes autosave before switching; a storage failure prevents a switch. Deletion requires confirmation and the final profile cannot be deleted. Reset affects only the active profile. Existing installations migrate their current data into the first profile.
+- Live subscriber growth is a simulation, enabled by default at +1 every 5 seconds. Settings lets you turn it off or change the amount and interval. Only the visible, active profile grows; there is no offline/background catch-up and no connection to real YouTube statistics.
+
+## Branding
+
+The phone display name is `Studio` on Android and iOS, with a saturated red version of the supplied icon in `branding/app-icon.png`. Saved in-app custom names and pictures are preserved; the previous default name and image migrate to the new defaults.
 
 To resize a replacement icon for both platforms, install Pillow (`python -m pip install Pillow`) and run `python tools/prepare-branding.py`. The alternate-icon renderer leaves these primary icons alone. The default in-app image is embedded in `web/index.html` so both native packages can load it offline; update that default too when replacing the image. Existing saved in-app customizations remain intact.
 
-The refreshed iOS IPA is unsigned and still needs signing with Sideloadly. The refreshed Android APK uses a newly generated signing key because the original key is not in this repository. It cannot update an installation signed with the previous key; uninstalling that installation removes its saved settings. The new key is kept locally at the git-ignored `android/smore.p12` for subsequent builds.
+The refreshed iOS IPA still needs signing with Sideloadly. Install it over the existing app using the same Apple Account and bundle identifier to retain data. The Android APK reuses the local key used for the previous temporary-branding build (`android/smore.p12`, git-ignored). Installations signed with an older, different key cannot be updated in place. Uninstalling removes saved settings and profiles.
+
+## Validation
+
+Install test dependencies with `npm ci`, then `npx playwright install chromium` and `npm test`. To use an installed Chrome instead, set `PLAYWRIGHT_CHANNEL=chrome`.
+
+Browser integration tests mock the native authentication result and cover cancellation, stale replies, direct-route blocking, each protected tab, profile isolation, pictures, duplication, reset, deletion, persistence, storage failures, legacy migration and live-rate controls. Native wrappers compile and packages are checked separately. Face ID/passcode prompts and app-switcher privacy still require a physical-device check after sideloading; they cannot be exercised by the browser tests.

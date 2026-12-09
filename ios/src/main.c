@@ -26,6 +26,13 @@ extern void objc_autoreleasePoolPop(void *);
 extern int UIApplicationMain(int, char **, id, id);
 extern char OBJC_CLASS_$_WKWebView; /* keeps WebKit linked */
 void *const keep_webkit = &OBJC_CLASS_$_WKWebView;
+extern char OBJC_CLASS_$_LAContext;
+void *const keep_auth = &OBJC_CLASS_$_LAContext;
+extern char _dispatch_main_q;
+extern void dispatch_async_f(void *, void *, void (*)(void *));
+extern void *malloc(size_t);
+extern void free(void *);
+extern int snprintf(char *, size_t, const char *, ...);
 
 #define S(n) sel_registerName(n)
 #define C(n) ((id)objc_getClass(n))
@@ -44,12 +51,71 @@ static bool streq(const char *a, const char *b) { if (!a || !b) return false; wh
 static const char *PRIMARY_ICON = "lines_e3262d";
 static id g_window, g_vc, g_web, g_bridge;
 static bool g_dark;
+static id g_cover, g_auth;
+static unsigned g_authEpoch;
+static bool g_authPending, g_authResume;
 
 /* Defines window.SmoreNative before the page runs, same API as the Android app. */
 static const char *SHIM =
   "window.SmoreNative={"
+  "authenticate:function(n){webkit.messageHandlers.smore.postMessage({t:'auth',v:String(n)})},"
   "setDark:function(d){try{webkit.messageHandlers.smore.postMessage({t:'dark',v:!!d})}catch(e){}},"
   "setIcon:function(n){try{webkit.messageHandlers.smore.postMessage({t:'icon',v:String(n)})}catch(e){}}};";
+
+static void run_js(const char *js) {
+  ((void (*)(id, SEL, id, void *))objc_msgSend)(g_web, S("evaluateJavaScript:completionHandler:"), NS(js), NULL);
+}
+struct AuthResult { id context, request; unsigned epoch; bool success; };
+static void finish_auth(void *opaque) {
+  struct AuthResult *r = opaque;
+  if (r->epoch == g_authEpoch) {
+    g_authPending = false; g_auth = nil;
+    char js[256];
+    snprintf(js, sizeof(js), "window.__studioAuthResult&&window.__studioAuthResult('%s',%s)", CS(r->request), r->success ? "true" : "false");
+    run_js(js);
+  }
+  M0(r->context, "release"); M0(r->request, "release"); free(r);
+}
+static void begin_auth(id request) {
+  const char *key=CS(request); size_t n=0;
+  while(key[n]){char c=key[n++];if(!((c>='a'&&c<='z')||(c>='0'&&c<='9'))||n>80)return;}
+  if(!n||g_authPending)return;
+  struct AuthResult *r=malloc(sizeof(*r)); if(!r)return;
+  r->context=M0(M0(C("LAContext"),"alloc"),"init");
+  r->request=M0(request,"copy"); r->epoch=++g_authEpoch; r->success=false;
+  g_auth=r->context;g_authPending=true;
+  if(!((bool (*)(id,SEL,long,id *))objc_msgSend)(r->context,S("canEvaluatePolicy:error:"),2,NULL)){
+    finish_auth(r);return;
+  }
+  /* A new context per request prevents reusing a previous successful unlock. */
+  ((void (*)(id,SEL,long,id,void (^)(bool,id)))objc_msgSend)(r->context,
+    S("evaluatePolicy:localizedReason:reply:"),2,NS("Unlock this Studio section"),^(bool success,id error){
+      (void)error;r->success=success;dispatch_async_f(&_dispatch_main_q,r,finish_auth);
+    });
+}
+
+static void cover_private_content(void) {
+  if(!g_cover){
+    CGRect bounds=((CGRect (*)(id,SEL))objc_msgSend)(g_window,S("bounds"));
+    g_cover=((id (*)(id,SEL,CGRect))objc_msgSend)(M0(C("UIView"),"alloc"),S("initWithFrame:"),bounds);
+    MI(g_cover,"setAutoresizingMask:",2|16);
+  }
+  M1(g_cover,"setBackgroundColor:",M0(C("UIColor"),g_dark?"blackColor":"whiteColor"));
+  M1(g_window,"addSubview:",g_cover);
+}
+static void app_willResign(id self,SEL cmd,id app){(void)self;(void)cmd;(void)app;g_authResume=g_authPending;cover_private_content();}
+static void app_background(id self,SEL cmd,id app){
+  (void)self;(void)cmd;(void)app;++g_authEpoch;g_authPending=false;g_authResume=false;
+  if(g_auth){M0(g_auth,"invalidate");g_auth=nil;}
+  run_js("window.__studioRelock&&window.__studioRelock()");
+}
+static void app_active(id self,SEL cmd,id app){
+  (void)self;(void)cmd;(void)app;
+  const char *js=(g_authPending||g_authResume)?"void 0":"window.__studioRelock&&window.__studioRelock()";g_authResume=false;
+  ((void (*)(id,SEL,id,void (^)(id,id)))objc_msgSend)(g_web,S("evaluateJavaScript:completionHandler:"),NS(js),^(id result,id error){
+    (void)result;(void)error;if(g_cover)M0(g_cover,"removeFromSuperview");
+  });
+}
 
 static void paint_background(void) {
   id col = ((id (*)(id, SEL, CGFloat, CGFloat))objc_msgSend)(C("UIColor"), S("colorWithWhite:alpha:"), g_dark ? 15.0 / 255.0 : 1.0, 1.0);
@@ -63,12 +129,15 @@ static long vc_statusStyle(id self, SEL cmd) { (void)self; (void)cmd; return g_d
 /* ---- bridge: messages from the page ---- */
 static void bridge_receive(id self, SEL cmd, id ucc, id msg) {
   (void)self; (void)cmd; (void)ucc;
+  if(!RB(M0(msg,"frameInfo"),"isMainFrame"))return;
   id body = M0(msg, "body");
   if (!body || !ISA(body, "NSDictionary")) return;
   id t = M1(body, "objectForKey:", NS("t")), v = M1(body, "objectForKey:", NS("v"));
   if (!t || !v || !ISA(t, "NSString")) return;
   const char *type = CS(t);
-  if (streq(type, "dark") && ISA(v, "NSNumber")) {
+  if (streq(type,"auth") && ISA(v,"NSString")) {
+    begin_auth(v);
+  } else if (streq(type, "dark") && ISA(v, "NSNumber")) {
     g_dark = RB(v, "boolValue");
     paint_background();
     if (g_vc) M0(g_vc, "setNeedsStatusBarAppearanceUpdate");
@@ -129,6 +198,9 @@ int main(int argc, char **argv) {
 
   Class d = objc_allocateClassPair(objc_getClass("UIResponder"), "SHAppDelegate", 0);
   class_addMethod(d, S("application:didFinishLaunchingWithOptions:"), (IMP)app_didFinish, "B@:@@");
+  class_addMethod(d,S("applicationWillResignActive:"),(IMP)app_willResign,"v@:@");
+  class_addMethod(d,S("applicationDidEnterBackground:"),(IMP)app_background,"v@:@");
+  class_addMethod(d,S("applicationDidBecomeActive:"),(IMP)app_active,"v@:@");
   class_addMethod(d, S("window"), (IMP)app_window, "@@:");
   class_addMethod(d, S("setWindow:"), (IMP)app_setWindow, "v@:@");
   void *p = objc_getProtocol("UIApplicationDelegate");
