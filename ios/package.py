@@ -1,5 +1,7 @@
 import os,re,plistlib,shutil,zipfile,sys
+from validate_binary import validate_binary
 I=os.path.dirname(os.path.abspath(__file__));S=os.path.join(I,'..','web')
+validate_binary(open(os.path.join(I,'CreatorHub'),'rb').read())
 APP=os.path.join(I,'build','Payload','CreatorHub.app')
 if os.path.isdir(os.path.join(I,'build')): shutil.rmtree(os.path.join(I,'build'))
 os.makedirs(os.path.join(APP,'fonts'))
@@ -22,7 +24,7 @@ alts=sorted({f.split('@')[0] for f in os.listdir(os.path.join(I,'icons')) if not
 info={
  'CFBundleDevelopmentRegion':'en','CFBundleExecutable':'CreatorHub','CFBundleIdentifier':'com.smore.creatorhub',
  'CFBundleInfoDictionaryVersion':'6.0','CFBundleName':'Studio','CFBundleDisplayName':'Studio',
- 'CFBundlePackageType':'APPL','CFBundleShortVersionString':'1.1','CFBundleVersion':'2',
+ 'CFBundlePackageType':'APPL','CFBundleShortVersionString':'1.1.1','CFBundleVersion':'3',
  'CFBundleSupportedPlatforms':['iPhoneOS'],'DTPlatformName':'iphoneos','DTPlatformVersion':'17.0','DTSDKName':'iphoneos17.0',
  'MinimumOSVersion':'15.0','LSRequiresIPhoneOS':True,'UIDeviceFamily':[1,2],'UIRequiredDeviceCapabilities':['arm64'],
  'UILaunchScreen':{},'UIStatusBarStyle':'UIStatusBarStyleDefault','UIViewControllerBasedStatusBarAppearance':True,

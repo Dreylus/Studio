@@ -24,6 +24,8 @@ The whole app is one page, `web/index.html`. The Android and iOS apps are thin n
 - **Android** (Ubuntu): `apt-get install aapt apksigner zipalign dalvik-exchange android-sdk-platform-23`, then `android/build.sh`. It creates a signing key (`android/smore.p12`) on first run. Keep that file to install updates over an existing install; it is git-ignored.
 - **iOS** (Linux, no Xcode needed): `apt-get install clang lld-18`, then `ios/build.sh`.
 
+The iOS build also runs on Windows with LLVM Clang and `ld64.lld.exe`: `python ios/build.py --clang C:/LLVM/bin/clang.exe --linker C:/LLVM/bin/ld64.lld.exe`. Use this build entry point rather than a different compiler's automatic linker. It validates the arm64 device executable before packaging, including 16 KiB segment layout, the system-default stack, and the native frameworks. TAPI stubs use LF line endings on every platform.
+
 After editing `web/index.html`, rebuild both shells so the apps get the change.
 
 ## Security, profiles and live subscribers
