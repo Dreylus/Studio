@@ -180,7 +180,11 @@ static bool app_didFinish(id self, SEL cmd, id app, id opts) {
   MB(g_web, "setAllowsLinkPreview:", false);
   id sv = M0(g_web, "scrollView");
   MI(sv, "setContentInsetAdjustmentBehavior:", 2 /* never: the page handles safe areas */);
-  MB(sv, "setBounces:", false);
+  /* Native momentum and gentle edge elasticity, without custom scroll easing. */
+  MB(sv, "setBounces:", true);
+  MB(sv, "setAlwaysBounceVertical:", false);
+  MB(sv, "setDirectionalLockEnabled:", true);
+  ((void (*)(id, SEL, CGFloat))objc_msgSend)(sv, S("setDecelerationRate:"), 0.998 /* UIScrollViewDecelerationRateNormal */);
   paint_background();
 
   M1(g_vc, "setView:", g_web);

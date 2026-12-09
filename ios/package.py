@@ -24,7 +24,7 @@ alts=sorted({f.split('@')[0] for f in os.listdir(os.path.join(I,'icons')) if not
 info={
  'CFBundleDevelopmentRegion':'en','CFBundleExecutable':'CreatorHub','CFBundleIdentifier':'com.smore.creatorhub',
  'CFBundleInfoDictionaryVersion':'6.0','CFBundleName':'Studio','CFBundleDisplayName':'Studio',
- 'CFBundlePackageType':'APPL','CFBundleShortVersionString':'1.1.1','CFBundleVersion':'3',
+ 'CFBundlePackageType':'APPL','CFBundleShortVersionString':'1.2','CFBundleVersion':'4',
  'CFBundleSupportedPlatforms':['iPhoneOS'],'DTPlatformName':'iphoneos','DTPlatformVersion':'17.0','DTSDKName':'iphoneos17.0',
  'MinimumOSVersion':'15.0','LSRequiresIPhoneOS':True,'UIDeviceFamily':[1,2],'UIRequiredDeviceCapabilities':['arm64'],
  'UILaunchScreen':{},'UIStatusBarStyle':'UIStatusBarStyleDefault','UIViewControllerBasedStatusBarAppearance':True,

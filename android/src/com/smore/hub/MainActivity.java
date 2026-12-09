@@ -76,7 +76,8 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(false);
         s.setTextZoom(100);
-        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        // Keep Android's native inertia and show a subtle edge response only on scrollable pages.
+        web.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
         web.addJavascriptInterface(new Bridge(), "SmoreNative");
 
         web.setWebViewClient(new WebViewClient() {
